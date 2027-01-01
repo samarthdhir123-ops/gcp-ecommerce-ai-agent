@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopFlow AI — E-Commerce Support Agent</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- Left Sidebar: Live SQLite Database -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h1>ShopFlow AI</h1>
+          <p class="sub">Function Calling + Guardrails</p>
+        </div>
+      </div>
+
+      <div id="status-badge" class="badge badge-local">
+        <span class="dot"></span>
+        <span id="status-text">Checking agent...</span>
+      </div>
+
+      <div class="section-head">
+        <span>Live Orders DB</span>
+        <button id="reset-btn" class="btn-mini" type="button">Reset DB</button>
+      </div>
+      <div id="orders-list" class="orders-list"></div>
+
+      <div class="section-head">
+        <span>Actions Created</span>
+        <span id="actions-count" class="pill">0</span>
+      </div>
+      <div id="actions-list" class="actions-list">
+        <p class="muted-sm">Ask the agent to exchange an order or create a ticket.</p>
+      </div>
+
+      <div class="sidebar-footer">
+        <a href="/docs" target="_blank" rel="noopener">Swagger API Docs ↗</a>
+      </div>
+    </aside>
+
+    <!-- Main Chat Area -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2>Order &amp; Support AI Agent</h2>
+          <p>Tracks orders, checks return policies, initiates exchanges &amp; logs tickets with full tool trace</p>
+        </div>
+        <button id="clear-btn" class="btn-ghost" type="button">Clear chat</button>
+      </header>
+
+      <section id="messages" class="messages">
+        <div class="welcome">
+          <h3>Try real interview scenarios</h3>
+          <p>Every message triggers actual Python tools against the SQLite database — watch the live <strong>Tool Call Trace</strong> and left-side DB update in real time.</p>
+          <div class="chips">
+            <button class="chip" type="button" data-q="Order #1042 kahan hai?">Track #1042 (Hinglish)</button>
+            <button class="chip" type="button" data-q="Exchange order #1042 to size XL">Exchange #1042 → XL ✅</button>
+            <button class="chip" type="button" data-q="Check return eligibility for order #1043">Custom jersey #1043 🚫</button>
+            <button class="chip" type="button" data-q="Can I return order #1045?">Expired window #1045 🚫</button>
+            <button class="chip" type="button" data-q="Order #1044 exchange to size M">In-transit #1044 🚫</button>
+            <button class="chip" type="button" data-q="Order #1043 arrived damaged, create a support ticket">Damaged ticket #1043 🎫</button>
+          </div>
+        </div>
+      </section>
+
+      <form id="chat-form" class="composer">
+        <input id="msg-input" type="text" placeholder="Ask about order #1041–#1046 (English, Hindi, or Hinglish)..." required autocomplete="off" />
+        <button id="send-btn" class="btn-primary" type="submit">Send</button>
+      </form>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
