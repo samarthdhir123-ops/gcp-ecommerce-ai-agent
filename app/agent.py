@@ -12,6 +12,7 @@ from typing import Any, Sequence
 
 from app import config
 from app.tools import (
+    cancel_order,
     check_return_eligibility,
     create_support_ticket,
     initiate_size_exchange,
@@ -133,6 +134,21 @@ def _run_local_agent(
             trace,
         )
 
+    # Intent 2.5: Cancel order (v2)
+    if any(k in lower for k in ("cancel", "radd", "stop order")):
+        res = call("cancel_order", cancel_order, {"order_id": order_id, "reason": message[:200]})
+        if res.get("success"):
+            return (
+                f"Done! Order **#{order_id}** cancel kar diya gaya hai ({res['previous_status']} → **Cancelled**).\n"
+                f"- **Refund:** {res['refund_note']}",
+                trace,
+            )
+        return (
+            f"Sorry, Order **#{order_id}** cancel nahi ho saka.\n"
+            f"**Guardrail Reason:** {res['error']}",
+            trace,
+        )
+
     # Intent 3: Return eligibility check
     if any(k in lower for k in ("return", "refund", "eligible", "wapas", "policy")):
         res = call("check_return_eligibility", check_return_eligibility, {"order_id": order_id})
@@ -217,6 +233,15 @@ def run_agent(
         })
         return res
 
+    def _traced_cancel(order_id: str, reason: str = "Customer changed mind") -> dict[str, Any]:
+        res = cancel_order(order_id, reason)
+        trace.append({
+            "tool": "cancel_order",
+            "args": {"order_id": order_id, "reason": reason},
+            "result": res,
+        })
+        return res
+
     try:
         from google import genai
         from google.genai import types
@@ -241,6 +266,7 @@ def run_agent(
                         _traced_check_return,
                         _traced_exchange,
                         _traced_ticket,
+                        _traced_cancel,
                     ],
                 ),
             )

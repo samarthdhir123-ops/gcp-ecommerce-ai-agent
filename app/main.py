@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from app import config, db
 from app.agent import is_gemini_configured, run_agent
+from app.tools import get_agent_metrics
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -31,7 +32,7 @@ app = FastAPI(
         "End-to-end E-Commerce Order & Support AI Agent with Function Calling, "
         "6 deterministic business guardrails, multi-turn order memory, and SQLite state."
     ),
-    version="1.0.0",
+    version="2.0.0",
     lifespan=lifespan,
 )
 
@@ -64,6 +65,11 @@ def health_check() -> dict:
         "exchanges": len(db.list_exchanges()),
         "tickets": len(db.list_tickets()),
     }
+
+
+@app.get("/api/metrics")
+def metrics() -> dict:
+    return get_agent_metrics()
 
 
 @app.get("/api/state")

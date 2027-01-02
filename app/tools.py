@@ -192,9 +192,93 @@ def create_support_ticket(
     return {"success": True, **record}
 
 
+
+def cancel_order(
+    order_id: str,
+    reason: str = "Customer changed mind",
+) -> dict[str, Any]:
+    """Cancel an order before it is delivered or out for delivery."""
+    import sqlite3
+
+    clean_id = _normalize_order_id(order_id)
+    order = db.get_order(clean_id)
+    if not order:
+        return {
+            "success": False,
+            "order_id": clean_id,
+            "error": f"Order #{clean_id} not found.",
+        }
+    if order["status"] == "Cancelled":
+        return {
+            "success": False,
+            "order_id": clean_id,
+            "error": f"Order #{clean_id} is already cancelled.",
+        }
+    if order["status"] in ("Delivered", "Exchange Requested"):
+        return {
+            "success": False,
+            "order_id": clean_id,
+            "status": order["status"],
+            "error": (
+                f"Order #{clean_id} is already '{order['status']}'. "
+                "Please request a return or size exchange instead."
+            ),
+        }
+    if order["status"] == "Out for Delivery":
+        return {
+            "success": False,
+            "order_id": clean_id,
+            "status": order["status"],
+            "error": (
+                f"Order #{clean_id} is already Out for Delivery and cannot be cancelled mid-route. "
+                "You may refuse delivery at the doorstep or raise a support ticket."
+            ),
+        }
+
+    with sqlite3.connect(config.DB_PATH) as conn:
+        conn.execute(
+            "UPDATE orders SET status = 'Cancelled' WHERE order_id = ?",
+            (clean_id,),
+        )
+        conn.commit()
+
+    refund_note = (
+        "No charge collected (COD)."
+        if order["payment_mode"] == "COD"
+        else f"Refund of INR {order['amount_inr']} initiated to original payment method (5-7 business days)."
+    )
+    return {
+        "success": True,
+        "order_id": clean_id,
+        "previous_status": order["status"],
+        "new_status": "Cancelled",
+        "reason": reason.strip() or "Customer changed mind",
+        "refund_note": refund_note,
+    }
+
+
+def get_agent_metrics() -> dict[str, Any]:
+    """Return live operational KPIs from the SQLite store."""
+    orders = db.list_orders()
+    exchanges = db.list_exchanges()
+    tickets = db.list_tickets()
+    status_counts: dict[str, int] = {}
+    for o in orders:
+        st = o["status"]
+        status_counts[st] = status_counts.get(st, 0) + 1
+    return {
+        "total_orders": len(orders),
+        "status_breakdown": status_counts,
+        "total_exchanges": len(exchanges),
+        "total_tickets": len(tickets),
+        "high_priority_tickets": sum(1 for t in tickets if t.get("priority") == "high"),
+    }
+
+
 TOOL_REGISTRY = {
     "track_order": track_order,
     "check_return_eligibility": check_return_eligibility,
     "initiate_size_exchange": initiate_size_exchange,
     "create_support_ticket": create_support_ticket,
+    "cancel_order": cancel_order,
 }
