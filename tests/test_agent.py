@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from app import config, db
 from app.main import app
 from app.tools import (
+    cancel_order,
     check_return_eligibility,
     create_support_ticket,
     initiate_size_exchange,
@@ -118,3 +119,39 @@ def test_fastapi_chat_multi_turn_and_tool_trace():
     assert b2["tool_trace"][0]["tool"] == "initiate_size_exchange"
     assert b2["tool_trace"][0]["result"]["success"] is True
     assert len(b2["state"]["exchanges"]) == 1
+
+
+def test_cancel_order_guardrails():
+    # Delivered order cannot be cancelled
+    delivered = cancel_order("1042")
+    assert delivered["success"] is False
+    assert "return" in delivered["error"].lower()
+
+    # Out for Delivery cannot be cancelled mid-route
+    ofd = cancel_order("1046")
+    assert ofd["success"] is False
+    assert "out for delivery" in ofd["error"].lower()
+
+    # In Transit order cancels cleanly once
+    ok = cancel_order("1044", "Ordered by mistake")
+    assert ok["success"] is True
+    assert ok["new_status"] == "Cancelled"
+
+    # Duplicate cancel blocked
+    dup = cancel_order("1044")
+    assert dup["success"] is False
+    assert "already cancelled" in dup["error"].lower()
+
+
+def test_metrics_endpoint_and_chat_cancel():
+    client = TestClient(app)
+    chat_res = client.post("/api/chat", json={"message": "Cancel order #1044 please"})
+    assert chat_res.status_code == 200
+    assert chat_res.json()["tool_trace"][0]["tool"] == "cancel_order"
+    assert chat_res.json()["tool_trace"][0]["result"]["success"] is True
+
+    m = client.get("/api/metrics")
+    assert m.status_code == 200
+    body = m.json()
+    assert body["total_orders"] == 6
+    assert body["status_breakdown"]["Cancelled"] == 1
