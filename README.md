@@ -1,4 +1,6 @@
-# ShopFlow AI — E-Commerce Order & Support AI Agent
+# ShopFlow AI v2 — E-Commerce Order & Support AI Agent
+
+[![CI - Test & Build](https://github.com/samarthdhir123-ops/gcp-ecommerce-ai-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/samarthdhir123-ops/gcp-ecommerce-ai-agent/actions)
 
 An end-to-end **Function Calling / Tool-Use AI Agent** built with **FastAPI**, **Google Gemini API (`google-genai`)**, **SQLite**, **Docker**, and **GitHub Actions CI** — engineered to run **100% free** locally and deploy on **Google Cloud Run** Always Free tier (`min-instances=0`, `max-instances=1`).
 
@@ -17,6 +19,11 @@ flowchart LR
     T1 & T2 & T3 & T4 --> DB[("SQLite DB (orders, exchanges, tickets)")]
     API --> U
 ```
+
+## What's New in v2
+
+- **Order Cancellation Tool (`cancel_order`):** Blocks cancelling Delivered, Out for Delivery, or already-cancelled orders; calculates COD vs prepaid refund note.
+- **Operational KPI Endpoint (`GET /api/metrics`):** Real-time order status breakdown, active exchanges, and high-priority ticket counts.
 
 ## 6 Deterministic Business Guardrails
 
